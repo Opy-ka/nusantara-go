@@ -154,6 +154,7 @@ export function ProvinceTile3D({
 
       {/* Floating 3D Regional Landmark */}
       <Landmark3D
+        slug={province.slug}
         type={province.landmarkType}
         position={[province.center3D[0], 0.44, province.center3D[1]]}
         isHovered={activeHighlight}
