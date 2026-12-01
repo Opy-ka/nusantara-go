@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, useScroll, useSpring } from "framer-motion";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowLeft, Award, BookOpen, MapPin, Volume2 } from "lucide-react";
@@ -14,6 +16,7 @@ import { playProvinceChime } from "@/lib/sound";
 import { NusantaraHeader } from "@/components/layout/NusantaraHeader";
 import { QuizModal } from "@/components/passport/QuizModal";
 import { PassportModal } from "@/components/passport/PassportModal";
+import { ProvinceStampSvg } from "@/components/passport/ProvinceStampSvg";
 
 gsap.registerPlugin(useGSAP);
 
@@ -54,12 +57,20 @@ export function ProvinceDetailClient({ province }: { province: Province }) {
     importBackupCode,
   } = useNusantaraStore();
 
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<CategoryKey | "all">(
     "all"
   );
   const [quizOpen, setQuizOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll();
+  const progressScaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 26,
+    restDelta: 0.001,
+  });
 
   const safeLocale = hasHydrated ? locale : "id";
   const safeTheme = hasHydrated ? themeMode : "day";
@@ -102,6 +113,12 @@ export function ProvinceDetailClient({ province }: { province: Province }) {
 
   return (
     <div ref={containerRef} className="min-h-screen bg-[var(--bg-canvas)]">
+      {/* GPU-accelerated reading progress hairline */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: progressScaleX }}
+        className="fixed top-0 right-0 left-0 z-50 h-0.5 origin-left bg-[var(--accent)]"
+      />
       <NusantaraHeader onOpenPassport={() => setPassportOpen(true)} />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -115,25 +132,34 @@ export function ProvinceDetailClient({ province }: { province: Province }) {
 
         {/* Editorial Province Hero */}
         <section className="mt-6 grid grid-cols-1 items-end gap-6 border-b border-[var(--border-subtle)] pb-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: province.themeColor }}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start lg:col-span-8">
+            <div className="shrink-0">
+              <ProvinceStampSvg
+                province={province}
+                earned={hasStamp}
+                size={88}
               />
-              <span>
-                {province.capital} · {province.islandLabel[safeLocale]} ·{" "}
-                {province.code}
-              </span>
             </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: province.themeColor }}
+                />
+                <span>
+                  {province.capital} · {province.islandLabel[safeLocale]} ·{" "}
+                  {province.code}
+                </span>
+              </div>
 
-            <h1 className="mt-2 font-serif text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
-              {province.name[safeLocale]}
-            </h1>
+              <h1 className="mt-2 font-serif text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+                {province.name[safeLocale]}
+              </h1>
 
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)]">
-              {province.description[safeLocale]}
-            </p>
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)]">
+                {province.description[safeLocale]}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
@@ -173,8 +199,8 @@ export function ProvinceDetailClient({ province }: { province: Province }) {
           </div>
         </section>
 
-        {/* Interactive 3D Traditional Architecture Diorama */}
-        <section className="mt-10">
+        {/* Interactive 3D Traditional Architecture Diorama in Double-Bezel Gallery Frame */}
+        <section className="mt-10 rounded-[1.5rem] bg-black/5 p-1.5 ring-1 ring-black/8 dark:bg-white/5 dark:ring-white/10">
           <HouseViewer3D
             province={province}
             locale={safeLocale}
@@ -327,7 +353,7 @@ export function ProvinceDetailClient({ province }: { province: Province }) {
         onExportCode={exportBackupCode}
         onImportCode={importBackupCode}
         onSelectProvinceSlug={(slug) => {
-          window.location.href = `/provinsi/${slug}`;
+          router.push(`/provinsi/${slug}`);
         }}
       />
     </div>

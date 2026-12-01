@@ -3,9 +3,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeftRight,
+  ArrowUpRight,
   Award,
-  BookOpen,
-  Calendar,
   Compass,
   Globe,
   Moon,
@@ -55,18 +54,18 @@ export function WelcomeMenu({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.35 } }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#12262E]/72 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-[#0B1B22]/52 px-3 py-4 backdrop-blur-[3px] sm:justify-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Menu Utama Nusantara.go"
         >
-          {/* Top-right language & theme switches */}
-          <div className="absolute top-5 right-5 flex items-center gap-2">
+          {/* Top-right floating language & theme controls */}
+          <div className="mb-2.5 flex w-full max-w-xl shrink-0 items-center justify-end gap-2 sm:absolute sm:top-5 sm:right-5 sm:mb-0 sm:w-auto">
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label="Toggle day or night"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/70 px-3 text-xs font-medium text-[#F7F2E8] backdrop-blur-sm transition-colors hover:bg-[#1B1410]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/75 px-3 text-xs font-medium text-[#F7F2E8] backdrop-blur-md transition-colors hover:bg-[#1B1410]"
             >
               {isNight ? (
                 <Sun className="h-3.5 w-3.5 text-[#F2BC52]" />
@@ -87,161 +86,176 @@ export function WelcomeMenu({
             <button
               type="button"
               onClick={onToggleLocale}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/70 px-3 text-xs font-semibold text-[#F7F2E8] backdrop-blur-sm transition-colors hover:bg-[#1B1410]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/75 px-3 text-xs font-semibold text-[#F7F2E8] backdrop-blur-md transition-colors hover:bg-[#1B1410]"
             >
               <Globe className="h-3.5 w-3.5 text-[#D49B35]" />
               {locale.toUpperCase()}
             </button>
           </div>
 
-          {/* Centerpiece Artisanal Welcome Card */}
+          {/* Double-Bezel Artisanal Welcome Frame */}
           <motion.div
             initial={{ y: 18, scale: 0.97, opacity: 0 }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: -14, scale: 0.98, opacity: 0 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-[#D49B35]/35 bg-[var(--bg-canvas)]/95 p-7 text-center shadow-2xl sm:p-9"
+            transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
+            className="w-full max-w-xl rounded-[2rem] bg-white/12 p-1.5 ring-1 ring-white/20 shadow-[var(--shadow-bezel)]"
           >
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-8 -left-8 h-32 w-32 opacity-[0.08] text-[var(--ink-primary)]"
-              viewBox="0 0 120 120"
-              fill="currentColor"
-            >
-              <circle cx="60" cy="30" r="18" />
-              <circle cx="60" cy="90" r="18" />
-              <circle cx="30" cy="60" r="18" />
-              <circle cx="90" cy="60" r="18" />
-            </svg>
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 -bottom-8 h-32 w-32 opacity-[0.08] text-[var(--ink-primary)]"
-              viewBox="0 0 120 120"
-              fill="currentColor"
-            >
-              <circle cx="60" cy="30" r="18" />
-              <circle cx="60" cy="90" r="18" />
-              <circle cx="30" cy="60" r="18" />
-              <circle cx="90" cy="60" r="18" />
-            </svg>
-
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#231A14] shadow-md ring-2 ring-[#D49B35]/40">
-              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <ellipse cx="16" cy="9.5" rx="3.4" ry="5.8" fill="#D49B35" />
-                <ellipse cx="16" cy="22.5" rx="3.4" ry="5.8" fill="#D49B35" />
-                <ellipse cx="9.5" cy="16" rx="5.8" ry="3.4" fill="#C4532D" />
-                <ellipse cx="22.5" cy="16" rx="5.8" ry="3.4" fill="#C4532D" />
-                <circle cx="16" cy="16" r="2.8" fill="#F7F2E8" />
-              </svg>
-            </div>
-
-            <p className="mt-4 text-[11px] font-semibold tracking-[0.2em] text-[var(--accent)] uppercase">
-              {locale === "id"
-                ? "Atlas Diorama 3D · 38 Provinsi Indonesia"
-                : "3D Cultural Diorama · All 38 Indonesian Provinces"}
-            </p>
-
-            <h1 className="mt-1.5 font-serif text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
-              Nusantara<span className="text-[var(--accent)]">.go</span>
-            </h1>
-
-            <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[var(--ink-secondary)]">
-              {locale === "id"
-                ? "Jelajahi peta budaya 3D Indonesia secara layar penuh, atau buka sorotan budaya, panggung bunyi, direktori, dan festival dari menu ini."
-                : "Explore Indonesia's full-screen 3D cultural map, or open cultural spotlights, soundpad, directory, and festivals right from here."}
-            </p>
-
-            <div className="mt-6 space-y-2.5">
-              <button
-                type="button"
-                onClick={onStartMap}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[var(--accent)] px-6 py-3.5 text-sm font-semibold text-[#F7F2E8] shadow-md transition-colors hover:bg-[var(--accent-hover)]"
+            <div className="relative overflow-hidden rounded-[calc(2rem-0.375rem)] bg-[var(--bg-canvas)]/95 p-6 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)] sm:p-9">
+              {/* Subtle Kawung Corner Motifs */}
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -left-8 h-32 w-32 opacity-[0.06] text-[var(--ink-primary)]"
+                viewBox="0 0 120 120"
+                fill="currentColor"
               >
-                <Compass className="h-4 w-4" />
-                <span>
-                  {locale === "id"
-                    ? "Mulai Jelajah Peta 3D Indonesia"
-                    : "Enter Interactive 3D Map"}
-                </span>
-              </button>
+                <circle cx="60" cy="30" r="18" />
+                <circle cx="60" cy="90" r="18" />
+                <circle cx="30" cy="60" r="18" />
+                <circle cx="90" cy="60" r="18" />
+              </svg>
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-8 -bottom-8 h-32 w-32 opacity-[0.06] text-[var(--ink-primary)]"
+                viewBox="0 0 120 120"
+                fill="currentColor"
+              >
+                <circle cx="60" cy="30" r="18" />
+                <circle cx="60" cy="90" r="18" />
+                <circle cx="30" cy="60" r="18" />
+                <circle cx="90" cy="60" r="18" />
+              </svg>
 
-              <div className="grid grid-cols-2 gap-2">
+              {/* Brand Crest */}
+              <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-[#231A14] shadow-md ring-2 ring-[#D49B35]/40">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <ellipse cx="16" cy="9.5" rx="3.4" ry="5.8" fill="#D49B35" />
+                  <ellipse cx="16" cy="22.5" rx="3.4" ry="5.8" fill="#D49B35" />
+                  <ellipse cx="9.5" cy="16" rx="5.8" ry="3.4" fill="#C4532D" />
+                  <ellipse cx="22.5" cy="16" rx="5.8" ry="3.4" fill="#C4532D" />
+                  <circle cx="16" cy="16" r="2.8" fill="#F7F2E8" />
+                </svg>
+              </div>
+
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-[var(--accent)] uppercase">
+                {locale === "id"
+                  ? "Atlas Diorama 3D · 38 Provinsi"
+                  : "3D Cultural Atlas · 38 Provinces"}
+              </span>
+
+              <h1 className="mt-2.5 font-serif text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+                Nusantara<span className="text-[var(--accent)]">.go</span>
+              </h1>
+
+              <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {locale === "id"
+                  ? "Selami warisan arsitektur, tari, bunyi, dan kuliner Indonesia dari Sabang sampai Merauke dalam peta diorama 3D."
+                  : "Explore Indonesia's architecture, dance, music, and cuisine from Sabang to Merauke in a living 3D diorama."}
+              </p>
+
+              {/* Decisive Primary Pill CTA with Button-in-Button Icon */}
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={onStartMap}
+                  className="group inline-flex w-full items-center justify-between rounded-full bg-[var(--accent)] py-2 pr-2 pl-6 text-sm font-semibold text-[#F7F2E8] shadow-md transition-colors duration-300 hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Compass className="h-4 w-4" />
+                    <span>
+                      {locale === "id"
+                        ? "Mulai Jelajah Peta 3D Indonesia"
+                        : "Enter Interactive 3D Map"}
+                    </span>
+                  </span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </button>
+              </div>
+
+              {/* 3 Curated Feature Modes */}
+              <div className="mt-4 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={onStartTour}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D49B35]/45 bg-[#231A14] px-3 py-2.5 text-xs font-semibold text-[#F2BC52] transition-opacity hover:opacity-90"
+                  className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[#231A14] p-3.5 text-[#F7F2E8] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
                 >
-                  <Route className="h-3.5 w-3.5" />
-                  <span>{locale === "id" ? "Tur Jalur Budaya 3D" : "3D Story Tours"}</span>
+                  <Route className="h-4 w-4 text-[#F2BC52]" />
+                  <div className="mt-3">
+                    <div className="text-xs font-semibold text-[#F2BC52]">
+                      {locale === "id" ? "Tur Jalur Budaya" : "3D Story Tours"}
+                    </div>
+                    <div className="mt-0.5 text-[11px] leading-snug text-[#C5B7A6]">
+                      {locale === "id"
+                        ? "Jalur Rempah & UNESCO"
+                        : "Spice Route & UNESCO"}
+                    </div>
+                  </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={onStartGeoGame}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D49B35]/45 bg-[#231A14] px-3 py-2.5 text-xs font-semibold text-[#F2BC52] transition-opacity hover:opacity-90"
+                  className="group flex flex-col justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] active:scale-[0.98]"
                 >
-                  <Target className="h-3.5 w-3.5" />
-                  <span>{locale === "id" ? "Tebak Provinsi 3D" : "Geo-Culture Game"}</span>
+                  <Target className="h-4 w-4 text-[var(--accent)]" />
+                  <div className="mt-3">
+                    <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                      {locale === "id" ? "Tebak Provinsi 3D" : "Geo-Culture Game"}
+                    </div>
+                    <div className="mt-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                      {locale === "id"
+                        ? "Tantangan 304 petunjuk"
+                        : "304 cultural clues"}
+                    </div>
+                  </div>
                 </button>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => onOpenExploreHub("spotlight")}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
+                  className="group flex flex-col justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] active:scale-[0.98]"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{locale === "id" ? "Sorotan & Bunyi" : "Spotlight"}</span>
+                  <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                  <div className="mt-3">
+                    <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                      {locale === "id" ? "Pustaka & Bunyi" : "Library & Sound"}
+                    </div>
+                    <div className="mt-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                      {locale === "id"
+                        ? "Sorotan, Direktori & Festival"
+                        : "Spotlight, Directory & Events"}
+                    </div>
+                  </div>
                 </button>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenExploreHub("directory")}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{locale === "id" ? "Direktori 38" : "Directory"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenExploreHub("festivals")}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{locale === "id" ? "Festival" : "Festivals"}</span>
-                </button>
-
+              {/* Clean Utility Row */}
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5 text-xs">
                 <button
                   type="button"
                   onClick={onOpenCompare}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{locale === "id" ? "Bandingkan 2" : "Compare 2"}</span>
+                  <span>
+                    {locale === "id" ? "Bandingkan 2 Provinsi" : "Compare 2 Provinces"}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenPassport}
-                  className="col-span-1 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[#D49B35] sm:col-span-2"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--bg-surface)] px-3 py-1.5 font-semibold text-[var(--ink-primary)] ring-1 ring-[var(--border-subtle)] transition-colors hover:ring-[#D49B35]"
                 >
                   <Award className="h-3.5 w-3.5 text-[#D49B35]" />
                   <span className="tabular-nums">
-                    {locale === "id" ? "Paspor Budaya" : "Passport"} ({stampCount}/
-                    {TOTAL_INDONESIA_PROVINCES})
+                    {locale === "id" ? "Paspor" : "Passport"} · {stampCount}/
+                    {TOTAL_INDONESIA_PROVINCES}
                   </span>
                 </button>
               </div>
-            </div>
-
-            <div className="mt-5 flex items-center justify-center gap-4 text-[11px] text-[var(--ink-muted)] tabular-nums">
-              <span>38 {locale === "id" ? "Provinsi" : "Provinces"}</span>
-              <span>·</span>
-              <span>342 {locale === "id" ? "Warisan Budaya" : "Entries"}</span>
-              <span>·</span>
-              <span>15 {locale === "id" ? "Arsitektur 3D" : "3D Landmarks"}</span>
             </div>
           </motion.div>
         </motion.div>

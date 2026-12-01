@@ -64,22 +64,24 @@ const fragmentShader = /* glsl */ `
     vec3 shallowColor = mix(dayShallow, nightShallow, uNight);
     vec3 motifColor = mix(dayGold, nightGold, uNight);
 
-    // Distance fade from Java center
-    float dist = length(vWorldPos.xz * vec2(0.055, 0.095));
+    // Wide elliptical archipelago glow spanning Sumatra to Papua
+    float dist = length(vWorldPos.xz * vec2(0.032, 0.075));
     float centerGlow = smoothstep(1.4, 0.0, dist);
 
-    vec3 baseColor = mix(deepColor, shallowColor, centerGlow * 0.75 + vElevation * 2.2 + 0.25);
+    vec3 baseColor = mix(deepColor, shallowColor, centerGlow * 0.78 + vElevation * 2.2 + 0.25);
 
     // Flowing batik kawung & wave lines
     vec2 batikUv = vWorldPos.xz * 0.42 + vec2(uTime * 0.025, -uTime * 0.018);
     float batik = kawungPattern(batikUv);
 
-    // Subtle parang-like diagonal ripple
+    // Subtle parang-like diagonal ripple & sunlit/moonlit wave glint
     float parang = sin((vWorldPos.x * 0.9 + vWorldPos.z * 0.9) - uTime * 0.55);
     float ripple = smoothstep(0.88, 0.99, parang) * 0.12;
+    float glint = pow(clamp(vElevation * 4.5 + 0.35, 0.0, 1.0), 5.0) * 0.14;
 
-    float motifStrength = mix(0.085, 0.11, uNight) * centerGlow;
+    float motifStrength = mix(0.085, 0.115, uNight) * centerGlow;
     vec3 finalColor = mix(baseColor, motifColor, batik * motifStrength + ripple * centerGlow);
+    finalColor += motifColor * glint * centerGlow;
 
     // Soft horizon vignette fade into sky/fog
     float edgeFade = smoothstep(78.0, 26.0, length(vWorldPos.xz));

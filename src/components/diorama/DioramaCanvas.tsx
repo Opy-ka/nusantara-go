@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import * as THREE from "three";
 import gsap from "gsap";
 import { CategoryKey, IslandKey, Locale, Province } from "@/types/culture";
 import { ALL_PROVINCES, ISLAND_REGIONS } from "@/data/provinces";
@@ -16,10 +17,19 @@ import { StoryTour } from "@/data/storyTours";
 
 const ARCHIPELAGO_CAMERA_POS: [number, number, number] = [0.2, 16.8, 20.8];
 const ARCHIPELAGO_TARGET: [number, number, number] = [0.2, 0.2, 0.4];
+const MIN_DISTANCE = 3.2;
+const MAX_DISTANCE = 34;
+
+export interface ZoomSignal {
+  dir: "in" | "out";
+  seq: number;
+}
 
 interface CameraRigProps {
   selectedProvince: Province | null;
   activeIsland: IslandKey | "all";
+  isMenuOpen: boolean;
+  zoomSignal: ZoomSignal | null;
   playIntro: boolean;
   reducedMotion: boolean;
   onIntroFinished: () => void;
@@ -28,6 +38,8 @@ interface CameraRigProps {
 function CameraRig({
   selectedProvince,
   activeIsland,
+  isMenuOpen,
+  zoomSignal,
   playIntro,
   reducedMotion,
   onIntroFinished,
@@ -36,6 +48,8 @@ function CameraRig({
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const activeTweensRef = useRef<gsap.core.Tween[]>([]);
   const introPlayedRef = useRef(false);
+  const userInteractingRef = useRef(false);
+  const zoomDirVec = useMemo(() => new THREE.Vector3(), []);
 
   const killTweens = () => {
     activeTweensRef.current.forEach((tw) => tw.kill());
@@ -116,18 +130,85 @@ function CameraRig({
     return () => killTweens();
   }, [selectedProvince, activeIsland, camera, reducedMotion]);
 
+  // Imperative zoom in / out buttons
+  useEffect(() => {
+    if (!zoomSignal || !controlsRef.current) return;
+    const controls = controlsRef.current;
+    killTweens();
+
+    zoomDirVec.subVectors(camera.position, controls.target);
+    const currentDist = zoomDirVec.length();
+    const factor = zoomSignal.dir === "in" ? 0.76 : 1.3;
+    const nextDist = THREE.MathUtils.clamp(
+      currentDist * factor,
+      MIN_DISTANCE + 0.2,
+      MAX_DISTANCE - 0.5
+    );
+    zoomDirVec.normalize().multiplyScalar(nextDist);
+    const nextPos = zoomDirVec.add(controls.target);
+
+    if (reducedMotion) {
+      camera.position.copy(nextPos);
+      controls.update();
+      return;
+    }
+
+    const tw = gsap.to(camera.position, {
+      x: nextPos.x,
+      y: nextPos.y,
+      z: nextPos.z,
+      duration: 0.45,
+      ease: "power2.out",
+      onUpdate: () => controls.update(),
+    });
+    activeTweensRef.current = [tw];
+  }, [zoomSignal, camera, reducedMotion, zoomDirVec]);
+
+  // Gentle ambient camera drift while Welcome Menu is open (yields immediately to user drag or tween)
+  useFrame((state, delta) => {
+    if (
+      !isMenuOpen ||
+      reducedMotion ||
+      selectedProvince ||
+      userInteractingRef.current ||
+      activeTweensRef.current.some((tw) => tw.isActive())
+    ) {
+      return;
+    }
+    const t = state.clock.elapsedTime;
+    const driftX = ARCHIPELAGO_CAMERA_POS[0] + Math.sin(t * 0.22) * 2.2;
+    const driftZ = ARCHIPELAGO_CAMERA_POS[2] + Math.cos(t * 0.16) * 0.9;
+    camera.position.x = THREE.MathUtils.lerp(
+      camera.position.x,
+      driftX,
+      Math.min(1, delta * 1.4)
+    );
+    camera.position.z = THREE.MathUtils.lerp(
+      camera.position.z,
+      driftZ,
+      Math.min(1, delta * 1.4)
+    );
+    controlsRef.current?.update();
+  });
+
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={3.2}
-      maxDistance={34}
+      minDistance={MIN_DISTANCE}
+      maxDistance={MAX_DISTANCE}
       maxPolarAngle={Math.PI / 2.2}
       minPolarAngle={0.25}
       target={ARCHIPELAGO_TARGET}
-      onStart={() => killTweens()}
+      onStart={() => {
+        userInteractingRef.current = true;
+        killTweens();
+      }}
+      onEnd={() => {
+        userInteractingRef.current = false;
+      }}
     />
   );
 }
@@ -138,6 +219,8 @@ interface DioramaCanvasProps {
   activeIsland: IslandKey | "all";
   activeCategory: CategoryKey | "all";
   activeTour?: StoryTour | null;
+  isMenuOpen?: boolean;
+  zoomSignal?: ZoomSignal | null;
   selectedProvince: Province | null;
   stamps: Record<string, unknown>;
   playIntro: boolean;
@@ -152,6 +235,8 @@ export function DioramaCanvas({
   activeIsland,
   activeCategory,
   activeTour = null,
+  isMenuOpen = false,
+  zoomSignal = null,
   selectedProvince,
   stamps,
   playIntro,
@@ -199,10 +284,7 @@ export function DioramaCanvas({
         {/* All 38 Active Provinces of Indonesia */}
         {ALL_PROVINCES.map((province) => {
           const isSelected = selectedProvince?.slug === province.slug;
-          const isDimmed =
-            selectedProvince !== null && !isSelected;
-
-          // Only allow hover label when nothing is selected; when selected, ONLY the selected province shows its label
+          const isDimmed = selectedProvince !== null && !isSelected;
           const showLabel = selectedProvince === null;
 
           return (
@@ -227,6 +309,8 @@ export function DioramaCanvas({
         <CameraRig
           selectedProvince={selectedProvince}
           activeIsland={activeIsland}
+          isMenuOpen={isMenuOpen}
+          zoomSignal={zoomSignal}
           playIntro={playIntro}
           reducedMotion={reducedMotion}
           onIntroFinished={onIntroFinished}
@@ -239,11 +323,11 @@ export function DioramaCanvas({
         className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       />
 
-      {playIntro && !reducedMotion && (
+      {playIntro && !reducedMotion && !isMenuOpen && (
         <button
           type="button"
           onClick={onIntroFinished}
-          className="absolute right-5 bottom-20 z-30 rounded-full border border-white/20 bg-[#231A14]/85 px-4 py-2 text-xs font-medium text-[#F7F2E8] shadow-lg backdrop-blur-sm transition-colors hover:bg-[#231A14]"
+          className="absolute right-18 bottom-4 z-30 rounded-full border border-white/20 bg-[#1B1410]/85 px-4 py-2 text-xs font-medium text-[#F7F2E8] shadow-[var(--shadow-float)] backdrop-blur-md transition-colors hover:bg-[#1B1410]"
         >
           {locale === "id" ? "Lewati intro" : "Skip intro"}
         </button>

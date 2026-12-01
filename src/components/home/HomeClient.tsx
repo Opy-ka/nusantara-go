@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Compass, RotateCcw, Shuffle } from "lucide-react";
+import { Compass, Minus, Plus, RotateCcw, Shuffle } from "lucide-react";
 import { ALL_PROVINCES } from "@/data/provinces";
 import { STORY_TOURS, StoryTour } from "@/data/storyTours";
 import { CategoryKey, Province } from "@/types/culture";
@@ -21,6 +21,7 @@ import { GeoGameOverlay, GeoGameRound } from "@/components/home/GeoGameOverlay";
 import { ProvinceDrawer } from "@/components/map/ProvinceDrawer";
 import { Map2DFallback } from "@/components/diorama/Map2DFallback";
 import { WebGLErrorBoundary } from "@/components/diorama/WebGLErrorBoundary";
+import type { ZoomSignal } from "@/components/diorama/DioramaCanvas";
 import { QuizModal } from "@/components/passport/QuizModal";
 import { PassportModal } from "@/components/passport/PassportModal";
 
@@ -124,6 +125,7 @@ export function HomeClient() {
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [quizProvince, setQuizProvince] = useState<Province | null>(null);
   const [passportOpen, setPassportOpen] = useState(false);
+  const [zoomSignal, setZoomSignal] = useState<ZoomSignal | null>(null);
 
   // Story Tour state
   const [activeTour, setActiveTour] = useState<StoryTour | null>(null);
@@ -162,7 +164,6 @@ export function HomeClient() {
     }
   }, []);
 
-  // Sync selectedProvince with active Story Tour stop
   useEffect(() => {
     if (!activeTour) return;
     const stop = activeTour.stops[tourStopIndex];
@@ -249,7 +250,7 @@ export function HomeClient() {
     const pool = ALL_PROVINCES.filter(
       (p) => p.slug !== selectedProvince?.slug
     );
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick = pool[secureRandomInt(pool.length)];
     if (pick) {
       setSelectedProvince(pick);
       playProvinceChime(soundEnabled, pick.name.id.length);
@@ -264,6 +265,10 @@ export function HomeClient() {
     }
   };
 
+  const triggerZoom = (dir: "in" | "out") => {
+    setZoomSignal((prev) => ({ dir, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
   const hoveredProvince = useMemo(
     () =>
       hoveredSlug ? ALL_PROVINCES.find((p) => p.slug === hoveredSlug) : null,
@@ -272,8 +277,8 @@ export function HomeClient() {
 
   const activeRegionLabel = isGeoActive
     ? safeLocale === "id"
-      ? "Mode Tantangan · Tebak Provinsi"
-      : "Challenge Mode · Guess Province"
+      ? "Tebak Provinsi"
+      : "Geo-Culture Game"
     : activeTour
     ? activeTour.title[safeLocale]
     : selectedProvince
@@ -285,14 +290,18 @@ export function HomeClient() {
     : "Indonesian Archipelago · 38 Provinces";
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-canvas)]">
-      <NusantaraHeader
-        onSelectProvinceSlug={handleSelectBySlug}
-        onOpenPassport={() => setPassportOpen(true)}
-      />
+    <div className="relative h-[100dvh] w-full max-w-full overflow-hidden bg-[var(--bg-canvas)]">
+      {!menuOpen && (
+        <NusantaraHeader
+          variant="floating"
+          onSelectProvinceSlug={handleSelectBySlug}
+          onOpenPassport={() => setPassportOpen(true)}
+          onOpenMenu={() => setMenuOpen(true)}
+        />
+      )}
 
-      {/* Full-Viewport Interactive 3D Map — Scroll strictly zooms 3D map in & out */}
-      <section className="relative flex-1 overflow-hidden">
+      {/* True Full-Bleed Interactive 3D Map — Scroll strictly zooms 3D map in & out */}
+      <main className="relative h-full w-full overflow-hidden">
         {safeMapMode === "3d" ? (
           <WebGLErrorBoundary
             fallback={
@@ -312,6 +321,8 @@ export function HomeClient() {
               activeIsland="all"
               activeCategory="all"
               activeTour={activeTour}
+              isMenuOpen={menuOpen}
+              zoomSignal={zoomSignal}
               selectedProvince={selectedProvince}
               stamps={safeStamps}
               playIntro={hasHydrated && !introSeen}
@@ -331,63 +342,85 @@ export function HomeClient() {
           />
         )}
 
-        {/* Sleek Artisan Compass Navigator HUD */}
-        <div className="pointer-events-none absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1B1410]/80 py-1.5 pr-3.5 pl-2 text-[#F7F2E8] shadow-lg backdrop-blur-md">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D49B35]/20 text-[#F2BC52]">
-              <Compass
-                className={`h-4 w-4 transition-transform duration-500 ${
-                  selectedProvince || hoveredProvince ? "rotate-45" : ""
-                }`}
-              />
-            </span>
-            <div className="leading-tight">
-              <div className="text-[10px] font-medium tracking-wider text-[#D49B35] uppercase">
-                {safeLocale === "id" ? "Navigasi Peta" : "Map Navigator"}
+        {/* Single Compact Navigator Status Pill (hidden during Welcome Menu so 3D map backdrop is pure) */}
+        {!menuOpen && (
+          <div className="pointer-events-none absolute top-20 left-4 z-20 max-w-[calc(100%-2rem)]">
+            <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1B1410]/80 py-1.5 pr-4 pl-2 text-[#F7F2E8] shadow-[var(--shadow-float)] backdrop-blur-md">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D49B35]/20 text-[#F2BC52]">
+                <Compass
+                  className={`h-4 w-4 transition-transform duration-500 ${
+                    selectedProvince || hoveredProvince ? "rotate-45" : ""
+                  }`}
+                />
+              </span>
+              <div className="truncate text-xs font-semibold">
+                {activeRegionLabel}
               </div>
-              <div className="text-xs font-semibold">{activeRegionLabel}</div>
             </div>
           </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/75 px-3.5 text-xs font-medium text-[#F7F2E8] shadow-md backdrop-blur-md transition-colors hover:bg-[#1B1410]"
+        {/* Bottom-left subtle interaction cue */}
+        {!menuOpen && !activeTour && !isGeoActive && (
+          <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden rounded-full border border-white/12 bg-[#1B1410]/68 px-3.5 py-1.5 text-[11px] text-[#F5EFE4]/85 backdrop-blur-sm sm:block">
+            {safeLocale === "id"
+              ? "Scroll: Zoom · Seret: Putar · Klik provinsi untuk jelajah"
+              : "Scroll: Zoom · Drag: Orbit · Click any province"}
+          </div>
+        )}
+
+        {/* Bottom-right Vertical Map Control Stack (Zoom + / -, Reset, Surprise) */}
+        {!menuOpen && !activeTour && !isGeoActive && (
+          <div
+            className={`absolute right-4 bottom-4 z-20 flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-[#1B1410]/80 p-1.5 text-[#F7F2E8] shadow-[var(--shadow-float)] backdrop-blur-md ${
+              selectedProvince ? "hidden sm:flex" : "flex"
+            }`}
           >
-            {safeLocale === "id" ? "Menu Utama" : "Main Menu"}
-          </button>
+            {safeMapMode === "3d" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => triggerZoom("in")}
+                  aria-label={safeLocale === "id" ? "Perbesar peta" : "Zoom in"}
+                  title={safeLocale === "id" ? "Perbesar" : "Zoom in"}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-white/12"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerZoom("out")}
+                  aria-label={safeLocale === "id" ? "Perkecil peta" : "Zoom out"}
+                  title={safeLocale === "id" ? "Perkecil" : "Zoom out"}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-white/12"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <div className="mx-1.5 h-px bg-white/12" />
+              </>
+            )}
 
-          {!activeTour && !isGeoActive && (
             <button
               type="button"
               onClick={handleSurpriseMe}
-              className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-xs font-medium text-[#F7F2E8] shadow-md transition-colors hover:bg-[var(--accent-hover)]"
+              aria-label={t(UI_COPY.ctaSurprise, safeLocale)}
+              title={t(UI_COPY.ctaSurprise, safeLocale)}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[#F7F2E8] transition-colors hover:bg-[var(--accent-hover)]"
             >
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>{t(UI_COPY.ctaSurprise, safeLocale)}</span>
+              <Shuffle className="h-4 w-4" />
             </button>
-          )}
 
-          {selectedProvince && !activeTour && !isGeoActive && (
-            <button
-              type="button"
-              onClick={() => setSelectedProvince(null)}
-              className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#1B1410]/75 px-3 text-xs font-medium text-[#F2BC52] shadow-md backdrop-blur-md transition-colors hover:bg-[#1B1410]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {t(UI_COPY.resetCamera, safeLocale)}
-              </span>
-            </button>
-          )}
-        </div>
-
-        {/* Subtle bottom-left interaction cue (hidden during tour/game overlays) */}
-        {!activeTour && !isGeoActive && (
-          <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden rounded-full border border-white/10 bg-[#1B1410]/65 px-3.5 py-1.5 text-[11px] text-[#F5EFE4]/85 backdrop-blur-sm sm:block">
-            {safeLocale === "id"
-              ? "Scroll: Zoom In / Out · Seret: Putar Peta · Klik provinsi untuk detail"
-              : "Scroll: Zoom In / Out · Drag: Orbit · Click any province for details"}
+            {selectedProvince && (
+              <button
+                type="button"
+                onClick={() => setSelectedProvince(null)}
+                aria-label={t(UI_COPY.resetCamera, safeLocale)}
+                title={t(UI_COPY.resetCamera, safeLocale)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#F2BC52] transition-colors hover:bg-white/12"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            )}
           </div>
         )}
 
@@ -430,7 +463,7 @@ export function HomeClient() {
           />
         )}
 
-        {/* Province Preview Drawer (normal explore mode only) */}
+        {/* Province Preview Drawer */}
         {!activeTour && !isGeoActive && (
           <ProvinceDrawer
             province={selectedProvince}
@@ -442,7 +475,7 @@ export function HomeClient() {
             onOpenQuiz={(prov) => setQuizProvince(prov)}
           />
         )}
-      </section>
+      </main>
 
       <WelcomeMenu
         open={menuOpen}

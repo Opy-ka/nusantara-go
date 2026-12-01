@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Fuse from "fuse.js";
 import {
   Award,
   Box,
   Globe,
+  LayoutGrid,
   Map as MapIcon,
   Moon,
   Search,
@@ -20,14 +22,19 @@ import { useNusantaraStore } from "@/store/useNusantaraStore";
 import { CATEGORY_LABELS, UI_COPY, t } from "@/lib/i18n";
 
 interface NusantaraHeaderProps {
+  variant?: "floating" | "sticky";
   onSelectProvinceSlug?: (slug: string) => void;
   onOpenPassport: () => void;
+  onOpenMenu?: () => void;
 }
 
 export function NusantaraHeader({
+  variant = "sticky",
   onSelectProvinceSlug,
   onOpenPassport,
+  onOpenMenu,
 }: NusantaraHeaderProps) {
+  const router = useRouter();
   const {
     hasHydrated,
     locale,
@@ -45,6 +52,7 @@ export function NusantaraHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -56,6 +64,11 @@ export function NusantaraHeader({
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        desktopInputRef.current?.focus();
+        setSearchOpen(true);
+      }
       if (e.key === "Escape") {
         setSearchOpen(false);
         setMobileSearchOpen(false);
@@ -103,40 +116,78 @@ export function NusantaraHeader({
     return searchIndex.search(query).slice(0, 7);
   }, [query, searchIndex]);
 
+  const handlePickResult = (slug: string) => {
+    setSearchOpen(false);
+    setMobileSearchOpen(false);
+    setQuery("");
+    if (onSelectProvinceSlug) {
+      onSelectProvinceSlug(slug);
+    } else {
+      router.push(`/provinsi/${slug}`);
+    }
+  };
+
+  const isFloating = variant === "floating";
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
-        {/* Custom SVG Kawung Compass Mark */}
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
+    <header
+      className={
+        isFloating
+          ? "pointer-events-none fixed inset-x-2.5 top-2.5 z-40 sm:inset-x-3 sm:top-3"
+          : "sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md"
+      }
+    >
+      <div
+        className={
+          isFloating
+            ? "pointer-events-auto mx-auto flex max-w-7xl items-center justify-between gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 px-2 py-1.5 shadow-[var(--shadow-float)] backdrop-blur-xl sm:gap-3 sm:px-4 sm:py-2"
+            : "mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6"
+        }
+      >
+        {/* Brand + Optional Menu Button */}
+        <div className="flex min-w-0 shrink items-center gap-1 sm:gap-2">
+          {onOpenMenu && (
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label={safeLocale === "id" ? "Buka Menu Utama" : "Open Main Menu"}
+              title={safeLocale === "id" ? "Menu Utama" : "Main Menu"}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] sm:h-9 sm:w-9"
+            >
+              <LayoutGrid className="h-4 w-4 text-[var(--accent)]" />
+            </button>
+          )}
+
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:gap-2"
           >
-            <rect width="32" height="32" rx="8" fill="#231A14" />
-            <ellipse cx="16" cy="10" rx="3.2" ry="5.5" fill="#D49B35" />
-            <ellipse cx="16" cy="22" rx="3.2" ry="5.5" fill="#D49B35" />
-            <ellipse cx="10" cy="16" rx="5.5" ry="3.2" fill="#C4532D" />
-            <ellipse cx="22" cy="16" rx="5.5" ry="3.2" fill="#C4532D" />
-            <circle cx="16" cy="16" r="2.6" fill="#F7F2E8" />
-          </svg>
-          <div className="leading-tight">
-            <span className="font-serif text-base font-bold tracking-tight text-[var(--ink-primary)] sm:text-lg">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+              className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
+            >
+              <rect width="32" height="32" rx="8" fill="#231A14" />
+              <ellipse cx="16" cy="10" rx="3.2" ry="5.5" fill="#D49B35" />
+              <ellipse cx="16" cy="22" rx="3.2" ry="5.5" fill="#D49B35" />
+              <ellipse cx="10" cy="16" rx="5.5" ry="3.2" fill="#C4532D" />
+              <ellipse cx="22" cy="16" rx="5.5" ry="3.2" fill="#C4532D" />
+              <circle cx="16" cy="16" r="2.6" fill="#F7F2E8" />
+            </svg>
+            <span className="truncate font-serif text-[13.5px] font-bold tracking-tight text-[var(--ink-primary)] min-[390px]:text-base sm:text-lg">
               Nusantara<span className="text-[var(--accent)]">.go</span>
             </span>
-          </div>
-        </Link>
+          </Link>
+        </div>
 
-        {/* Desktop Fuzzy Search */}
+        {/* Desktop Fuzzy Search with Ctrl+K / Cmd+K */}
         <div ref={searchBoxRef} className="relative hidden max-w-md flex-1 md:block">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
           <input
+            ref={desktopInputRef}
             type="search"
             value={query}
             onFocus={() => setSearchOpen(true)}
@@ -146,9 +197,9 @@ export function NusantaraHeader({
             }}
             placeholder={t(UI_COPY.searchPlaceholder, safeLocale)}
             aria-label={t(UI_COPY.searchPlaceholder, safeLocale)}
-            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 pr-8 pl-9 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--accent)] focus-visible:outline-none"
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 pr-14 pl-9 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--accent)] focus-visible:outline-none"
           />
-          {query && (
+          {query ? (
             <button
               type="button"
               onClick={() => {
@@ -160,23 +211,19 @@ export function NusantaraHeader({
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] lg:inline-block">
+              ⌘K
+            </kbd>
           )}
 
           {searchOpen && results.length > 0 && (
-            <div className="absolute top-full right-0 left-0 mt-1.5 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-xl">
+            <div className="absolute top-full right-0 left-0 mt-2 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-xl">
               {results.map(({ item }, i) => (
                 <button
                   key={`${item.slug}-${item.title}-${i}`}
                   type="button"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setQuery("");
-                    if (onSelectProvinceSlug) {
-                      onSelectProvinceSlug(item.slug);
-                    } else {
-                      window.location.href = `/provinsi/${item.slug}`;
-                    }
-                  }}
+                  onClick={() => handlePickResult(item.slug)}
                   className="flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-[var(--bg-surface)]"
                 >
                   <div>
@@ -258,7 +305,7 @@ export function NusantaraHeader({
           <button
             type="button"
             onClick={toggleLocale}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] sm:h-9 sm:px-2.5"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] sm:h-9 sm:px-2.5"
           >
             <Globe className="hidden h-3.5 w-3.5 text-[var(--ink-muted)] sm:inline" />
             {safeLocale.toUpperCase()}
@@ -267,7 +314,7 @@ export function NusantaraHeader({
           <button
             type="button"
             onClick={onOpenPassport}
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#231A14] px-2 text-xs font-medium text-[#F7F2E8] transition-opacity hover:opacity-90 sm:h-9 sm:gap-1.5 sm:px-3"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#231A14] px-1.5 text-xs font-medium text-[#F7F2E8] transition-opacity hover:opacity-90 sm:h-9 sm:gap-1.5 sm:px-3"
           >
             <Award className="h-3.5 w-3.5 text-[#F2BC52]" />
             <span className="hidden sm:inline">
@@ -281,7 +328,13 @@ export function NusantaraHeader({
       </div>
 
       {mobileSearchOpen && (
-        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 md:hidden">
+        <div
+          className={
+            isFloating
+              ? "pointer-events-auto mx-auto mt-2 max-w-7xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]/95 px-4 py-3 shadow-xl backdrop-blur-xl md:hidden"
+              : "border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 md:hidden"
+          }
+        >
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
             <input
@@ -303,15 +356,7 @@ export function NusantaraHeader({
                 <button
                   key={`m-${item.slug}-${item.title}-${i}`}
                   type="button"
-                  onClick={() => {
-                    setMobileSearchOpen(false);
-                    setQuery("");
-                    if (onSelectProvinceSlug) {
-                      onSelectProvinceSlug(item.slug);
-                    } else {
-                      window.location.href = `/provinsi/${item.slug}`;
-                    }
-                  }}
+                  onClick={() => handlePickResult(item.slug)}
                   className="flex w-full items-center justify-between px-3.5 py-2.5 text-left"
                 >
                   <div>

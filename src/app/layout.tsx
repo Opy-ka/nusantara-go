@@ -20,7 +20,14 @@ export const metadata: Metadata = {
     template: "%s · Nusantara.go",
   },
   description:
-    "Jelajahi warisan budaya Indonesia dalam peta diorama 3D interaktif: rumah adat, tarian, kuliner, alat musik, dan Paspor Budaya Nusantara.",
+    "Jelajahi warisan budaya 38 provinsi Indonesia dalam peta diorama 3D interaktif: rumah adat 3D, tur jalur budaya, dan Paspor Budaya Nusantara.",
+  openGraph: {
+    title: "Nusantara.go — Atlas Budaya 3D Indonesia",
+    description:
+      "Peta diorama 3D interaktif 38 provinsi Indonesia: rumah adat, tarian, kuliner, alat musik, dan Paspor Budaya Nusantara.",
+    type: "website",
+    locale: "id_ID",
+  },
 };
 
 export default function RootLayout({
@@ -34,7 +41,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${fraunces.variable} ${jakarta.variable}`}
     >
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <div aria-hidden="true" className="paper-grain" />
+        {children}
+      </body>
     </html>
   );
 }

@@ -6,6 +6,7 @@ import { ArrowRight, Award, MapPin, Volume2, X } from "lucide-react";
 import { Locale, Province } from "@/types/culture";
 import { CATEGORY_LABELS, UI_COPY, t } from "@/lib/i18n";
 import { playProvinceChime } from "@/lib/sound";
+import { ProvinceStampSvg } from "@/components/passport/ProvinceStampSvg";
 
 interface ProvinceDrawerProps {
   province: Province | null;
@@ -30,33 +31,36 @@ export function ProvinceDrawer({
           initial={{ x: 40, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 32, opacity: 0 }}
-          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute right-4 bottom-4 z-30 w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]/95 shadow-2xl backdrop-blur-md sm:top-4 sm:bottom-auto"
+          transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          className="absolute right-4 bottom-4 z-30 w-[calc(100%-2rem)] max-w-sm rounded-[1.5rem] bg-black/10 p-1.5 ring-1 ring-black/10 shadow-[var(--shadow-bezel)] backdrop-blur-xl dark:bg-white/10 dark:ring-white/15 sm:top-20 sm:bottom-auto"
         >
-          {/* Top accent strip */}
-          <div
-            className="h-1.5 w-full"
-            style={{ backgroundColor: province.themeColor }}
-          />
-
-          <div className="p-5">
+          <div className="rounded-[calc(1.5rem-0.375rem)] bg-[var(--bg-canvas)]/96 p-5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)]">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>
-                    {province.capital} · {province.islandLabel[locale]}
-                  </span>
+              <div className="flex items-center gap-3">
+                <div className="shrink-0">
+                  <ProvinceStampSvg
+                    province={province}
+                    earned={hasStamp}
+                    size={54}
+                  />
                 </div>
-                <h2 className="mt-1 font-serif text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-                  {province.name[locale]}
-                </h2>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                    <span>
+                      {province.capital} · {province.islandLabel[locale]}
+                    </span>
+                  </div>
+                  <h2 className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
+                    {province.name[locale]}
+                  </h2>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close province preview"
-                className="rounded-lg p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-strong)]"
+                className="rounded-lg p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-surface-strong)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -64,7 +68,7 @@ export function ProvinceDrawer({
 
             {/* Greeting card with optional chime */}
             {province.greeting && (
-              <div className="mt-3 flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3.5 py-2.5">
+              <div className="mt-3.5 flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3.5 py-2.5">
                 <div>
                   <div className="font-serif text-sm font-semibold text-[var(--ink-primary)]">
                     “{province.greeting.phrase}”
@@ -79,7 +83,7 @@ export function ProvinceDrawer({
                     playProvinceChime(true, province.name.id.length)
                   }
                   aria-label="Play regional chime"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface-strong)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#F7F2E8] transition-colors"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface-strong)] text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-[#F7F2E8]"
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -107,20 +111,22 @@ export function ProvinceDrawer({
               ))}
             </div>
 
-            {/* Actions */}
+            {/* Actions with Button-in-Button CTA */}
             <div className="mt-5 flex flex-col gap-2">
               <Link
                 href={`/provinsi/${province.slug}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[#F7F2E8] transition-colors hover:bg-[var(--accent-hover)]"
+                className="group inline-flex w-full items-center justify-between rounded-full bg-[var(--accent)] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-[#F7F2E8] transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.98]"
               >
                 <span>{t(UI_COPY.openProvince, locale)}</span>
-                <ArrowRight className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:scale-105">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </Link>
 
               <button
                 type="button"
                 onClick={() => onOpenQuiz(province)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-gold)]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-gold)] active:scale-[0.98]"
               >
                 <Award
                   className={`h-4 w-4 ${
